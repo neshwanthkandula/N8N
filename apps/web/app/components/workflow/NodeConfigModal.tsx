@@ -66,7 +66,7 @@ export function NodeConfigModal({ type, onSave, onCancel }: Props) {
       <div className="fixed inset-0 flex items-center justify-center z-50">
         <Card className="w-full max-w-lg shadow-xl">
           <CardHeader>
-            <CardTitle className="font-bold text-white py-4 bg-amber-600 rounded-xl text-center">
+            <CardTitle className="font-bold text-white py-4 bg-orange-600 rounded-xl text-center">
               Configure {definition.title}
             </CardTitle>
           </CardHeader>
@@ -91,7 +91,7 @@ export function NodeConfigModal({ type, onSave, onCancel }: Props) {
             </Button>
             <Button
               onClick={handleSubmit}
-              className="bg-amber-600 hover:bg-amber-500"
+              className="bg-orange-600 hover:bg-orange-500"
             >
               OK
             </Button>

@@ -7,17 +7,58 @@ datasource db {
   provider = "postgresql"
 }
 
-model User { 
-  id    Int     @id @default(autoincrement()) 
-  email String  @unique
-  name  String?
-  posts Post[]
-} 
-model Post { 
-  id        Int     @id @default(autoincrement()) 
-  title     String
-  content   String?
-  published Boolean @default(false) 
-  authorId  Int
-  author    User    @relation(fields: [authorId], references: [id]) 
-} 
+model workflow{
+  id String @id @default(uuid())
+  name String 
+  description String?
+  userId String 
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  nodes Node[]
+  edges Edge[]
+
+  @@index([userId])
+}
+
+enum Nodekind{
+  TRIGGER
+  ACTION
+  AI
+}
+model Node{
+  id String @id @default(uuid())
+  workflowId String
+  type String 
+  kind Nodekind
+  config Json //form data
+  posotion Json //node position
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  outgoing Edge[] @relation("source")
+  incoming Edge[] @relation("target")
+  
+  workflow workflow @relation(fields: [workflowId], references: [id])
+
+   @@index([workflowId])
+}
+
+model Edge{
+  id String @id @default(uuid())
+  workflowId String
+  sourceId String 
+  targetId String 
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  source      Node @relation("source", fields: [sourceId], references: [id])
+  target      Node @relation("target", fields: [targetId], references: [id])
+
+  workflow workflow @relation(fields: [workflowId], references: [id])
+
+  @@index([workflowId])
+}
