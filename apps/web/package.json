@@ -11,6 +11,7 @@
     "check-types": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@clerk/nextjs": "^6.38.2",
     "@repo/db": "*",
     "@repo/nodes-base": "*",
     "@repo/ui": "*",

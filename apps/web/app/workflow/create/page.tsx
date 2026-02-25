@@ -16,11 +16,13 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
+import { PublishCard } from "../../components/card"
 import { CustomNode } from "../../components/workflow/CustomNode";
 import { NodeSidebar } from "../../components/workflow/NodeSidebar";
 import { NodeConfigModal } from "../../components/workflow/NodeConfigModal";
 import { toast } from "react-hot-toast";
-
+import { NODE_DEFINITIONS } from "@repo/nodes-base";
+import { Nodekind } from "@repo/db";
 
 export default function WorkflowCreate() {
   const [nodes, setNodes] = useState<Node[]>([]);
@@ -88,20 +90,27 @@ export default function WorkflowCreate() {
     setEditingType(null);
   }
 
-  function handlePublish() {
+  const [isPublishOpen, setIsPublishOpen] = useState(false);
+  const [workflowMeta, setWorkflowMeta] = useState({
+    name: "",
+    description: "",
+  });
+
+  async function handlePublish(name : string, description : string) {
   if (nodes.length === 0) {
     toast.error("Workflow is empty.");
     return;
   }
 
-  // 1️⃣ Ensure every node has a type
   const invalidNode = nodes.find((n) => !n.data?.nodeType);
   if (invalidNode) {
     toast.error("All nodes must have a selected type.");
     return;
   }
 
-  // 2️⃣ Build adjacency list
+  // -----------------------------
+  // GRAPH VALIDATION (unchanged)
+  // -----------------------------
   const adjacency: Record<string, string[]> = {};
 
   nodes.forEach((node) => {
@@ -109,16 +118,10 @@ export default function WorkflowCreate() {
   });
 
   edges.forEach((edge) => {
-    if (!edge.source || !edge.target) return; // 🔐 guard
-
-    if (!adjacency[edge.source]) {
-      adjacency[edge.source] = [];
-    }
-
-    adjacency[edge.source]?.push(edge.target!);
+    if (!edge.source || !edge.target) return;
+    adjacency[edge.source]?.push(edge.target);
   });
 
-  // 3️⃣ Cycle detection (DFS)
   const visited = new Set<string>();
   const stack = new Set<string>();
 
@@ -144,54 +147,93 @@ export default function WorkflowCreate() {
     }
   }
 
-  // 4️⃣ Count incoming edges
   const incoming: Record<string, number> = {};
-
-  nodes.forEach((node) => {
-    incoming[node.id] = 0;
-  });
+  nodes.forEach((node) => (incoming[node.id] = 0));
 
   edges.forEach((edge) => {
-    if (!edge.target) return; // 🔐 guard
+    if (!edge.target) return;
     incoming[edge.target] =
       (incoming[edge.target] ?? 0) + 1;
   });
 
-  const roots = nodes.filter(
-    (n) => incoming[n.id] === 0
-  );
+  const roots = nodes.filter((n) => incoming[n.id] === 0);
 
   if (roots.length !== 1) {
     toast.error("Workflow must have exactly one starting node.");
     return;
   }
 
-  const rootId = roots[0]?.id;
+  const rootId = roots[0]!.id;
 
-  // 5️⃣ Reachability check
   const reachable = new Set<string>();
 
   function dfs(nodeId: string) {
     reachable.add(nodeId);
-
     for (const neighbor of adjacency[nodeId] ?? []) {
-      if (!reachable.has(neighbor)) {
-        dfs(neighbor);
-      }
+      if (!reachable.has(neighbor)) dfs(neighbor);
     }
   }
 
-  dfs(rootId!);
+  dfs(rootId);
 
   if (reachable.size !== nodes.length) {
-    toast.error(
-      "All nodes must be connected to the starting node."
-    );
+    toast.error("All nodes must be connected to the starting node.");
     return;
   }
 
-  toast.success("Workflow published successfully 🚀");
+  // -----------------------------
+  // PREPARE BACKEND PAYLOAD
+  // -----------------------------
+
+  const payload = {
+    name: name,
+    description: description,
+    nodes: nodes.map((node) => ({
+      id: node.id,
+      type: node.data.nodeType,
+      config: node.data.config ?? {},
+      position: node.position,
+    })),
+    edges: edges.map((edge) => ({
+      source: edge.source,
+      target: edge.target,
+    })),
+  };
+
+  try {
+    toast.loading("Publishing workflow...", { id: "publish" });
+
+    const res = await fetch("/api/workflows/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      toast.error(data.error || "Failed to publish.", {
+        id: "publish",
+      });
+      return;
+    }
+
+    toast.success("Workflow published successfully 🚀", {
+      id: "publish",
+    });
+
+    console.log("Created Workflow ID:", data.workflowId);
+
+  } catch (error) {
+    console.error(error);
+    toast.error("Unexpected error occurred.", {
+      id: "publish",
+    });
+  }
 }
+
 
   const nodeTypes = { custom: CustomNode };
 
@@ -213,7 +255,7 @@ export default function WorkflowCreate() {
         </ReactFlow>
 
         <button
-          className="absolute bottom-6 right-6 bg-amber-600 text-white w-12 h-12 rounded-full text-xl shadow-lg"
+          className="absolute bottom-6 right-6 bg-orange-600 text-white w-12 h-12 rounded-lg text-xl shadow-lg"
           onClick={handleAddNode}
         >
           +
@@ -221,10 +263,10 @@ export default function WorkflowCreate() {
       </div>
       {/* publish  */}
       <button
-        onClick={handlePublish}
+        onClick={() => setIsPublishOpen(true)}
         className="
           absolute top-6 right-6
-          bg-amber-600 hover:bg-amber-500
+          bg-orange-600 hover:bg-orange-500
           text-white
           px-6 py-2
           rounded-lg
@@ -256,8 +298,25 @@ export default function WorkflowCreate() {
           }}
         />
       )}
+      
+      {/* publish model */}
+      {isPublishOpen && (
+        <PublishCard
+          onCancel={() => setIsPublishOpen(false)}
+          onSubmit={async (name, description) => {
+            setIsPublishOpen(false)
+            await handlePublish(name, description)
+          }}
+        />
+      )}
     </div>
   );
 }
+
+
+
+
+
+
 
 
