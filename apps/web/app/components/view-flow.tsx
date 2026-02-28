@@ -19,9 +19,8 @@ export interface DbNode {
   id: string;
   workflowId: string;
   type: string;
-  kind: string
   config: Record<string, unknown>;
-  posotion: {
+  position: {
     x: number;
     y: number;
   };
@@ -57,10 +56,9 @@ export function buildFlow( workflow : DbWorkflow ) {
   const nodes: Node[] = (workflow.nodes ?? []).map((n) => ({
     id: n.id,
     type: "custom",
-    position: n.posotion ?? { x: 0, y: 0 },
+    position: n.position ?? { x: 0, y: 0 },
     data: {
-      nodeType: n.type,   
-      kind: n.kind,
+      nodeType: n.type,
       config: n.config,
     },
   }));

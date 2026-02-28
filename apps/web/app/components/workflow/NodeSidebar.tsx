@@ -35,7 +35,7 @@ export function NodeSidebar({ onSelectType, onClose }: Props) {
 
       {/* Header */}
       <div className="flex items-center justify-between m-4">
-        <h2 className="text-lg font-semibold tracking-tight text-white bg-amber-600 p-2 rounded-2xl ">
+        <h2 className="text-lg font-semibold tracking-tight text-white bg-orange-600 p-2 rounded-2xl ">
           Select Node
         </h2>
 
@@ -43,7 +43,7 @@ export function NodeSidebar({ onSelectType, onClose }: Props) {
           variant="ghost"
           size="icon"
           onClick={onClose}
-          className="rounded-full text-white bg-amber-600 hover:bg-amber-500"
+          className="rounded-full text-white bg-orange-600 hover:bg-orange-500"
         >
           <X size={18} />
         </Button>

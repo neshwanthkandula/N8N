@@ -60,9 +60,8 @@ export async function POST(req: NextRequest) {
           data: {
             workflowId: createdWorkflow.id,
             type: node.type,
-            kind: "ACTION", //remove kind in db later
             config: node.config ?? {},
-            posotion : node.position,
+            position : node.position,
           },
         });
 
