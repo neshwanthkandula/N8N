@@ -18,22 +18,17 @@ model workflow{
 
   nodes Node[]
   edges Edge[]
+  executions Execution[]
 
   @@index([userId])
 }
 
-enum Nodekind{
-  TRIGGER
-  ACTION
-  AI
-}
 model Node{
   id String @id @default(uuid())
   workflowId String
-  type String 
-  kind Nodekind
+  type String
   config Json //form data
-  posotion Json //node position
+  position Json? //node position
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -42,7 +37,7 @@ model Node{
   incoming Edge[] @relation("target")
   
   workflow workflow @relation(fields: [workflowId], references: [id])
-
+  execution NodeExecution[]
    @@index([workflowId])
 }
 
@@ -61,4 +56,34 @@ model Edge{
   workflow workflow @relation(fields: [workflowId], references: [id])
 
   @@index([workflowId])
+}
+
+enum Status{
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model Execution{
+  id String @id @default(uuid())
+  workflowId String
+  status Status @default(RUNNING)
+  createdAt  DateTime @default(now())
+  workflow workflow @relation(fields: [workflowId], references: [id])
+  NodeRun NodeExecution[]
+}
+
+model NodeExecution{
+   id          String @id @default(uuid())
+  executionId String
+  nodeId      String
+  executed    Boolean @default(false)
+
+  createdAt   DateTime @default(now())
+
+  execution Execution @relation(fields: [executionId], references: [id])
+  node      Node      @relation(fields: [nodeId], references: [id])
+
+  @@unique([executionId, nodeId]) // critical
+  @@index([executionId])
 }

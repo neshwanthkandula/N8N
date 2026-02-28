@@ -43,6 +43,7 @@ export const telegramNode: NodeDefinition = {
   title: "Telegram",
   kind: "ACTION",
   fields: [
+    { name : "botToken", label : "Bot Token", type: "string", required: true},
     { name: "chatId", label: "Chat ID", type: "string"  , required :true },
     { name: "text", label: "Text", type: "string" , required : true},
   ],
@@ -52,7 +53,23 @@ export const telegramNode: NodeDefinition = {
   },
 };
 
+export const emailNode : NodeDefinition = {
+  type: "email",
+  title: "Email",
+  kind: "ACTION",
+  fields: [
+    { name : "email", label : "To email", type: "string", required: true},
+    { name: "subject", label: "Subject", type: "string"  , required :true },
+    { name: "body", label: "Body", type: "string" , required : true},
+  ],
+  style: {
+    container: "rectangle",
+    image : "/nodes/email.png"
+  },
+}
+
 export const NODE_DEFINITIONS = [
   manualTrigger,
   telegramNode,
+  emailNode
 ];
